@@ -1,5 +1,3 @@
-# Developing Plug-Ins
-
 Developing plug-ins requires experience in Python 3 programming. Assuming that most plug-ins to be developed will operate on parsed PeopleCode, two additional requirements apply:
 
 1. Experience with parsers defined and generated using ANTLR 4; *and*
