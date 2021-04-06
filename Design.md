@@ -1,5 +1,3 @@
-# Design
-
 This section presents the high-level design of the Static Code Analyzer program and its plug-in architecture.
 
 ## Architecture
