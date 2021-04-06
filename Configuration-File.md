@@ -1,5 +1,3 @@
-# Configuration File
-
 This section describes the structure of the configuration file, which is written in [JSON](https://www.json.org/).
 
 When invoked from the command line, the program will look for the configuration file by default in `%USERPROFILE%\.pscodeanalyzer\settings.json` in Windows environments, and `${HOME}/.pscodeanalyzer/settings.json` in Linux. However, this path can be overridden, and must be specified explicitly when invoking the Python module from another script.
