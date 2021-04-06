@@ -1,5 +1,3 @@
-# Invocation
-
 ## Command Line Interface
 
 The Static Code Analyzer can be invoked as follows from the command line:
