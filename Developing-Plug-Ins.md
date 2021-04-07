@@ -19,9 +19,73 @@ Once the plug-ins have been developed, they should be [installed](https://packag
 
 ### `SQLExecRule`
 
-This section explains the functionality of the delivered [`SQLExecRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/pscodeanalyzer/rules/peoplecode.py#L187-L228) with an added focus on explaining its design with regard to the [PeopleCode parser](https://github.com/lbaca/PeopleCodeParser).
+This section explains the functionality of the delivered [`SQLExecRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/pscodeanalyzer/rules/peoplecode.py#L187-L228) with an added focus on explaining its design vis-à-vis the [PeopleCode parser](https://github.com/lbaca/PeopleCodeParser).
 
-*TODO*
+First, to understand how the parser interprets a `SQLExec` function call, we look at the [`simpleFunctionCall`](https://github.com/lbaca/PeopleCodeParser/blob/main/src/common/PeopleCodeParser.g4#L353-L355) parser rule:
+
+```antlr
+simpleFunctionCall
+    :    genericID LPAREN functionCallArguments? RPAREN
+    ;
+```
+
+This rule tells us that a simple function call consists of a `genericID` (i.e., the function's name) followed by an optional list of arguments enclosed between required parentheses. Said list of arguments is defined as follows:
+
+```antlr
+functionCallArguments
+    :    expression (COMMA expression)*
+    ;
+```
+
+The last thing we need to look at is the [`expression`](https://github.com/lbaca/PeopleCodeParser/blob/main/src/common/PeopleCodeParser.g4#L329-L351) parser rule:
+
+```antlr
+expression
+    :    LPAREN expression RPAREN                               #ParenthesizedExpr
+    |    AT expression                                          #AtExpr
+    |    objectCreate                                           #ObjectCreateExpr
+    |    expression AS (appClassPath | genericID)               #ClassCastExpr
+    |    expression LBRACKET expressionList RBRACKET            #ArrayIndexExpr
+    |    simpleFunctionCall                                     #FunctionCallExpr
+    |    expression dotAccess+                                  #DotAccessExpr
+    |    expression DOT StringLiteral                           #StringObjectReferenceExpr
+    |    expression LPAREN expression RPAREN                    #ImplicitSubindexExpr
+    |    SUBTR expression                                       #NegationExpr
+    |    <assoc=right> expression EXP expression                #ExponentialExpr
+    |    expression op=(STAR | DIV) expression                  #MultDivExpr
+    |    expression op=(ADD | SUBTR) expression                 #AddSubtrExpr
+    |    NOT expression                                         #NotExpr
+    |    expression NOT? op=(LE | GE | LT | GT) expression      #ComparisonExpr
+    |    expression NOT? op=(NEQ | EQ) expression               #EqualityExpr
+    |    expression op=(AND | OR) expression                    #AndOrExpr
+    |    expression PIPE expression                             #ConcatenationExpr
+    |    literal                                                #LiteralExpr
+    |    ident                                                  #IdentifierExpr
+    |    appClassPath                                           #MetadataExpr
+    ;
+```
+
+This is one of the most important rules of the parser, because we can see that practically anything could be considered an `expression`, with the added complexity of recursive definition. However, for the purposes of the `SQLExecRule` class, we're interested in detecting instances where the first argument is either a string literal or a concatenation expression. Below is an excerpt of that class, where we can see how to probe for the presence of certain parser and lexer elements in cases of ambiguous definition:
+
+```python
+    # Enter a parse tree produced by PeopleCodeParser#simpleFunctionCall.
+    def enterSimpleFunctionCall(self, ctx: PeopleCodeParser.SimpleFunctionCallContext):
+        """Event triggered when a simple function call is found."""
+        line = ctx.start.line
+        if self.is_position_in_intervals(line):
+            function_name = ctx.genericID().allowableFunctionName()
+            if function_name and function_name.getText().upper() == 'SQLEXEC':
+                args = ctx.functionCallArguments()
+                if args:
+                    expr = args.expression(i=0)
+                    if hasattr(expr, 'literal'):
+                        message = 'SQLExec with literal first argument'
+                    elif hasattr(expr, 'PIPE'):
+                        message = 'SQLExec with concatenated first argument'
+                    else:
+                        message = None
+                    [...]
+```
 
 ### Variable Naming Convention
 
