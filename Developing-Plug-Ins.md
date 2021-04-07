@@ -19,7 +19,7 @@ Once the plug-ins have been developed, they should be [installed](https://packag
 
 ### `SQLExecRule`
 
-This section explains the functionality of the delivered `SQLExecRule` class with an added focus on explaining its design with regard to the [PeopleCode parser](https://github.com/lbaca/PeopleCodeParser).
+This section explains the functionality of the delivered [`SQLExecRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/pscodeanalyzer/rules/peoplecode.py#L187-L228) with an added focus on explaining its design with regard to the [PeopleCode parser](https://github.com/lbaca/PeopleCodeParser).
 
 *TODO*
 
