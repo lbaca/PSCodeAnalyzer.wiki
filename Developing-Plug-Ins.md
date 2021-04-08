@@ -29,7 +29,7 @@ simpleFunctionCall
     ;
 ```
 
-This rule tells us that a simple function call consists of a `genericID` (i.e., the function's name) followed by an optional list of arguments enclosed between required parentheses. Said list of arguments is defined as follows:
+This rule tells us that a simple function call consists of a [`genericID`](https://github.com/lbaca/PeopleCodeParser/blob/main/src/common/PeopleCodeParser.g4#L379-L403) (i.e., the function's name) followed by an optional list of arguments enclosed between required parentheses. Said list of arguments is defined as follows:
 
 ```antlr
 functionCallArguments
@@ -65,26 +65,52 @@ expression
     ;
 ```
 
-This is one of the most important rules of the parser, because we can see that practically anything could be considered an `expression`, with the added complexity of recursive definition. However, for the purposes of the `SQLExecRule` class, we're interested in detecting instances where the first argument is either a string literal or a concatenation expression. Below is an excerpt of that class, where we can see how to probe for the presence of certain parser and lexer elements in cases of ambiguous definition:
+This is one of the most important rules of the parser, because we can see that practically anything could be considered an `expression`, with the added complexity of recursive definition. However, for the purposes of the `SQLExecRule` class, we're interested in detecting instances where the first argument is either a string literal or a concatenation expression. Below is an annotated excerpt of that class, where we can see how to probe for the presence of certain parser and lexer elements in cases of ambiguous definition:
 
 ```python
     # Enter a parse tree produced by PeopleCodeParser#simpleFunctionCall.
     def enterSimpleFunctionCall(self, ctx: PeopleCodeParser.SimpleFunctionCallContext):
         """Event triggered when a simple function call is found."""
+
+        # Get the line where the simpleFunctionCall starts in the source
         line = ctx.start.line
         if self.is_position_in_intervals(line):
+
+            # We know that the rule will contain a genericID, and it may or may not
+            # contain an allowableFunctionName
             function_name = ctx.genericID().allowableFunctionName()
+
+            # If allowableFunctionName is present, only act if it's "SQLExec"
             if function_name and function_name.getText().upper() == 'SQLEXEC':
+                # Obtain the list of functionCallArguments
                 args = ctx.functionCallArguments()
+
+                # We should never have a SQLExec call with zero arguments,
+                # but best to check anyway
                 if args:
+                    # Isolate the first argument
                     expr = args.expression(i=0)
+
+                    # If the expression contains a literal or a "|" character
+                    # denoting concatenation, create an error report
                     if hasattr(expr, 'literal'):
                         message = 'SQLExec with literal first argument'
                     elif hasattr(expr, 'PIPE'):
                         message = 'SQLExec with concatenated first argument'
                     else:
                         message = None
-                    [...]
+                    if message:
+                        # Create an error report
+                        report = Report(
+                            self.code, message,
+                            line=line, column=(ctx.start.column + 1),
+                            text=ctx.getText(),
+                            detail=('The first argument to SQLExec should be '
+                                    'either a SQL object reference or a '
+                                    'variable with dynamically generated '
+                                    'SQL.'))
+                        self.reports.append(report)
+                [...]
 ```
 
 ### Variable Naming Convention
