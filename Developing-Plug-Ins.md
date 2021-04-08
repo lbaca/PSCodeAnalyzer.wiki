@@ -115,9 +115,159 @@ This is one of the most important rules of the parser, because we can see that p
 
 ### Variable Naming Convention
 
-This is an absurd but fully-functional example of a custom plug-in that ensures that all locally-scoped variables start with the prefix "`&yo`".
+This is an absurd but fully-functional example of a custom plug-in that ensures that all locally-scoped variables start with the prefix "`&yo`". The example is implemented as part of the repository's [tests](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests).
 
-*TODO*
+First, we consider the different ways that locally-scoped variables can be declared:
+
+* They can be declared individually:
+
+    ```
+    Local string &var1;
+    ```
+
+* They can be declared collectively:
+
+    ```
+    Local number &var2, &var3, &var4;
+    ```
+
+* They can be declared and assigned an initial value:
+
+    ```
+    Local string &var5 = "Some value";
+    Local number &var6 = (&var2 + &var3) * &var4;
+    ```
+
+There are [two parser rules](https://github.com/lbaca/PeopleCodeParser/blob/main/src/common/PeopleCodeParser.g4#L268-L274) which cover these three possibilities:
+
+```antlr
+// Local variable declaration (individual or collective) without assignment
+localVariableDefinition
+    :    LOCAL typeT USER_VARIABLE (COMMA USER_VARIABLE)* COMMA?    // trailing comma is allowed
+    ;
+
+// Local variable declaration with assignment
+localVariableDeclAssignment
+    :    LOCAL typeT USER_VARIABLE EQ expression
+    ;
+```
+
+The [`LocalVariableNamingRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests/samplerules/model.py#L44-L115) starts off as follows:
+
+```python
+from pscodeanalyzer.engine import Report
+from pscodeanalyzer.rules.peoplecode import PeopleCodeParserListenerRule
+from peoplecodeparser.PeopleCodeParser import PeopleCodeParser
+
+
+class LocalVariableNamingRule(PeopleCodeParserListenerRule):
+    """Rule to enforce locally-defined variable naming convention.
+
+    The following configuration options apply:
+    - "variable_prefix": the prefix with which all locally-defined
+      variables must begin
+    """
+
+    def __init__(self, config):
+        """Initialize the rule."""
+        super(LocalVariableNamingRule, self).__init__(config)
+        self.variable_prefix = config.get('variable_prefix')
+        if not self.variable_prefix:
+            raise ValueError('empty variable_prefix is not allowed')
+```
+
+Here we can see that the class defines a new required property for the [settings file](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests/settings.json#L56). Defining a new property is of course not required, but it helps to generalize and future-proof the solution.
+
+Next, we add the two methods that trigger whenever one of the two aforementioned parser rules are encountered:
+
+```python
+    # Enter a parse tree produced by PeopleCodeParser#localVariableDefinition.
+    def enterLocalVariableDefinition(self, ctx: PeopleCodeParser.LocalVariableDefinitionContext):
+        """Event triggered when a local variable definition is found.
+
+        Local variable definitions are of the following forms:
+
+            Local string &var1;
+            Local number &var2, &var3, &var4;
+        """
+        self._verify_user_variables(ctx)
+
+    # Enter a parse tree produced by PeopleCodeParser#localVariableDeclAssignment.
+    def enterLocalVariableDeclAssignment(self, ctx: PeopleCodeParser.LocalVariableDeclAssignmentContext):
+        """Event triggered for local variable definition-assignments.
+
+        These are of the form:
+
+            Local string &var5 = "Some value";
+            Local number &var6 = (&var2 + &var3) * &var4;
+        """
+        self._verify_user_variables(ctx)
+```
+
+Because both rules must be processed the same way, the actual code is delegated to a pair of private methods. The first, `_verify_user_variables`, will handle the initial stages of the parse:
+
+```python
+    def _verify_user_variables(self, ctx):
+        """Verify if variable names are compliant.
+
+        The local variable definition parser rule contains a list of
+        USER_VARIABLE tokens, whereas the local variable declaration and
+        assignment parser rule contains a single one.
+        """
+        # Determine if the line where the declaration occurs is within
+        # the (optional) intervals under analysis
+        line = ctx.start.line
+        if self.is_position_in_intervals(line):
+            # Obtain the USER_VARIABLE token(s) from the context
+            user_variable = ctx.USER_VARIABLE()
+
+            # The localVariableDefinition parser rule allows for collective
+            # variable declaration, so the USER_VARIABLE method will return
+            # a list of tokens, regardless of how many variables were
+            # declared. In contrast, the localVariableDeclAssignment rule
+            # only allows for a single variable to be declared and assigned,
+            # so the USER_VARIABLE method will always return a single token.
+            if type(user_variable) is list:
+                for uv in user_variable:
+                    self._process_single_variable(uv)
+            else:
+                self._process_single_variable(user_variable)
+```
+
+The actual naming convention validation is delegated to the `_process_single_variable` method:
+
+```python
+    def _process_single_variable(self, user_variable):
+        """Verify if an individual variable name is compliant."""
+        if user_variable:
+            # The getText method returns the token's text as found
+            # in the source file
+            var_name = user_variable.getText()
+
+            # We check if the token starts with the prefix provided
+            # in the settings, and act if it doesn't
+            if not var_name.startswith(self.variable_prefix):
+                # This is equivalent to the first statement in the
+                # _verify_user_variables method: line = ctx.start.line
+                line = user_variable.parentCtx.start.line
+
+                # The getSymbol method returns an object with various
+                # attributes about the token, including the column on
+                # which it begins in the source line (note that the
+                # column is zero-indexed, so we add 1 for readability)
+                column = user_variable.getSymbol().column + 1
+
+                # Finally, we assemble the report and append it to the
+                # Rule's list of reports
+                message = (f'Variable name "{var_name}" does not start with '
+                           f'"{self.variable_prefix}"')
+                report = Report(
+                    self.code, message, line=line, column=column,
+                    text=var_name,
+                    detail=('The variable name does not begin with the prefix '
+                            f'"{self.variable_prefix}".'))
+                self.reports.append(report)
+```
 
 ### Strict Line Length Enforcement
 
