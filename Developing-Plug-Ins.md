@@ -176,7 +176,7 @@ class LocalVariableNamingRule(PeopleCodeParserListenerRule):
             raise ValueError('empty variable_prefix is not allowed')
 ```
 
-Here we can see that the class defines a new required property for the [settings file](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests/settings.json#L56). Defining a new property is of course not required, but it helps to generalize and future-proof the solution.
+Here we can see that the class defines a new required property, `variable_prefix`, for the [settings file](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests/settings.json#L56). Defining a new property is of course not required, but it helps to generalize and future-proof the solution.
 
 Next, we add the two methods that trigger whenever one of the two aforementioned parser rules are encountered:
 
@@ -271,6 +271,61 @@ The actual naming convention validation is delegated to the `_process_single_var
 
 ### Strict Line Length Enforcement
 
-This is an example that shows how to use native Python features only (i.e., without using the PeopleCode parser) to enforce an opinionated rule of a maximum line length of 79 characters.
+This is an example that shows how to use native Python features only (i.e., without using the PeopleCode parser) to enforce an opinionated rule of a maximum line length of 79 characters. The example is implemented as part of the repository's [tests](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests).
 
-*TODO*
+The [`LineLengthRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests/samplerules/model.py#L8-L41) starts off as follows:
+
+```python
+from pscodeanalyzer.engine import Report, Rule
+
+
+class LineLengthRule(Rule):
+    """Rule to enforce maximum line lengths.
+
+    The following configuration options apply:
+    - "max_length": an integer indicating the maximum acceptable line
+      length
+    """
+
+    def __init__(self, config):
+        """Construct a rule with the given configuration."""
+        super(LineLengthRule, self).__init__(config)
+        self.max_length = int(config.get('max_length'))
+        if self.max_length <= 0:
+            raise ValueError('max_length must be a positive integer')
+```
+
+Here we can see that the class defines a new required property, `max_length`, for the [settings file](https://github.com/lbaca/PSCodeAnalyzer/blob/main/tests/settings.json#L87). Defining a new property is of course not required, but it helps to generalize and future-proof the solution.
+
+Next, we override the `evaluate_file` method to process the source file, line by line:
+
+```python
+    def evaluate_file(self, source_file):
+        """Evaluate the rule against the provided file-like object.
+
+        The file must already be open.
+
+        Returns a list of Report objects.
+        """
+        # Start with a clean slate
+        reports = []
+
+        # Process each line of the source file in turn
+        for line, text in enumerate(source_file, start=1):
+            # Determine if the line where the declaration occurs is
+            # within the (optional) intervals under analysis
+            if self.is_position_in_intervals(line):
+                # We check if the line's length exceeds the value
+                # provided in the settings
+                line_length = len(text)
+                if line_length > self.max_length:
+                    # Finally, we assemble the report and append it
+                    # to the Rule's list of reports
+                    report = Report(
+                        self.code, self.default_message,
+                        report_type=self.default_report_type, line=line,
+                        text=text,
+                        detail=f'Line {line} has a length of {line_length}.')
+                    reports.append(report)
+        return reports
+```
