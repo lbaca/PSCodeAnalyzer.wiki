@@ -51,8 +51,8 @@ Symbol definition and referencing is a well-defined process in compiler design, 
 
 The process works in two phases:
 
-1. The **definition** phase, implemented in the `SymbolDefinitionPhaseRule` class, analyzes the entire PeopleCode program and annotates itself with a structure of logically nested `Scope` objects, each containing the `Symbol` objects declared within its scope;
-2. The **reference** phase, implemented in the `SymbolReferencePhaseRule` class, analyzes the entire PeopleCode program once again and validates that:
+1. The **definition** phase, implemented in the [`SymbolDefinitionPhaseRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/pscodeanalyzer/rules/peoplecode.py#L242-L411), analyzes the entire PeopleCode program and annotates itself with a structure of logically nested `Scope` objects, each containing the `Symbol` objects declared within its scope;
+2. The **reference** phase, implemented in the [`SymbolReferencePhaseRule` class](https://github.com/lbaca/PSCodeAnalyzer/blob/main/pscodeanalyzer/rules/peoplecode.py#L414-L558), analyzes the entire PeopleCode program once again and validates that:
    1. Each variable reference has been defined within the current scope or any of the enclosing parent scopes; *and*
    1. Said definition occurred prior to its being referenced.
 
