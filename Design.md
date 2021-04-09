@@ -14,7 +14,7 @@ An Evaluator can take one of two forms:
 Proxies are useful for two reasons:
 
 * They avoid expensive re-opening of source files when they are to be evaluated using multiple rules; *and*
-* They enable multi-stage evaluations where one rule depends on the results or state of a previous rule (an example is provided below).
+* They enable multi-stage evaluations where one rule depends on the results or state of a previous rule (an example is provided [below](#multi-stage-undeclared-variable-evaluation)).
 
 The base `pscodeanalyzer` package includes a single concrete `Evaluator`, `RegexRule`, which allows for the dynamic definition of rules based on regular expressions in the configuration file.
 
