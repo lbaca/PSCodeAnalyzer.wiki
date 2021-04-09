@@ -22,7 +22,7 @@ This architecture enables the use of plug-ins which extend the `Evaluator` class
 
 ## Delivered PeopleCode Plug-Ins
 
-The image below shows the architecture of the `pscodeanalyzer.rules.peoplesoft` package. Note its dependency on the `peoplecodeparser` package, as well as the ANTLR 4 Python 3 runtime.
+The image below shows the architecture of the `pscodeanalyzer.rules.peoplesoft` package. Note its dependency on the [`peoplecodeparser` package](https://github.com/lbaca/PeopleCodeParser), as well as the ANTLR 4 Python 3 runtime.
 
 ![Class diagram](https://github.com/lbaca/PSCodeAnalyzer/blob/main/docs/Class_Diagram_2.png)
 
