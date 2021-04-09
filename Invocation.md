@@ -3,7 +3,7 @@
 The Static Code Analyzer can be invoked as follows from the command line:
 
 ```bash
-python -m pscodeanalyzer.engine -v [-c <config_file>] [-p <profile>] [-s "VARIABLE=value"] <files_or_directories>
+python -m pscodeanalyzer.engine [-v] [-c <config_file>] [-p <profile>] [-s "VARIABLE=value"] <files_or_directories>
 ```
 
 where:
