@@ -102,7 +102,7 @@ If the `class` property denotes the `Proxy` class or one of its subclasses, the 
 
 | Property | Required? | Description |
 | :--- | :---: | :--- |
-| `evaluators` | Yes | A list of `evaluator` objects that will be encapsulated by the `Proxy` and evaluated in the stated order. |
+| `evaluators` | Yes | A list of [`evaluator`](#evaluator-object) objects that will be encapsulated by the `Proxy` and evaluated in the stated order. |
 
 This implies that proxies can include both rules and other proxies.
 
