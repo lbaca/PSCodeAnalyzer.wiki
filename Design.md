@@ -22,11 +22,11 @@ This architecture enables the use of plug-ins which extend the `Evaluator` class
 
 ## Delivered PeopleCode Plug-Ins
 
-The image below shows the architecture of the `pscodeanalyzer.rules.peoplesoft` package. Note its dependency on the [`peoplecodeparser` package](https://github.com/lbaca/PeopleCodeParser), as well as the ANTLR 4 Python 3 runtime.
+The image below shows the architecture of the `pscodeanalyzer.rules.peoplesoft` module. Note its dependency on the [`peoplecodeparser` package](https://github.com/lbaca/PeopleCodeParser), as well as the ANTLR 4 Python 3 runtime.
 
 ![Class diagram](https://github.com/lbaca/PSCodeAnalyzer/blob/main/docs/Class_Diagram_2.png)
 
-The classes within the `pscodeanalyzer.rules.peoplesoft` package have been designed to perform the following two evaluations:
+The classes within the `pscodeanalyzer.rules.peoplesoft` module have been designed to perform the following two evaluations:
 
 1. Ensure that no `SQLExec` statements use a string literal or compound expression as the first argument (i.e., SQL definition references and isolated variables are allowed); *and*
 2. Ensure that no PeopleCode programs (other than Application Classes) reference undeclared variables.
@@ -43,7 +43,7 @@ These classes—along with the facilities provided by the `peoplecodeparser` pac
 
 ### Multi-Stage Undeclared Variable Evaluation
 
-Symbol definition and referencing is a well-defined process in compiler design, a simplified version of which has been implemented in the `pscodeanalyzer.rules.peoplesoft` package. This simplification was possible for the following reasons:
+Symbol definition and referencing is a well-defined process in compiler design, a simplified version of which has been implemented in the `pscodeanalyzer.rules.peoplesoft` module. This simplification was possible for the following reasons:
 
 * It is assumed that only valid PeopleCode programs (i.e., those which compile) will be analyzed;
 * The PeopleCode compiler only allows for the implicit declaration of variables in event handler programs (as opposed to Application Classes);
@@ -57,8 +57,6 @@ The process works in two phases:
    1. Said definition occurred prior to its being referenced.
 
 These two phases cannot operate independently, so they must both be configured as subsequent rules contained within the same `PeopleCodeParserProxy` object, where the second phase must inherit the annotations of the first.
-
-*TODO:* Point out how this uses the visitor pattern.
 
 ### Limitations of the PeopleCode Parser
 
